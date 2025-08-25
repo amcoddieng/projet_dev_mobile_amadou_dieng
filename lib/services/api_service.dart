@@ -47,7 +47,7 @@ class ApiService {
           'email': email,
           'password': password,
         }),
-      ).timeout(const Duration(seconds: 10)); // Timeout ajouté
+      ).timeout(const Duration(seconds: 30)); // Timeout ajouté
 
       print('Statut réponse inscription : ${response.statusCode}');
       print('Corps réponse inscription : ${response.body}');

@@ -1,10 +1,10 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../providers/auth_provider.dart';
+import '../providers/aut.dart';
 import '../providers/todo_provider.dart';
 import '../providers/weather_provider.dart';
-import '../providers/profile_provider.dart';
+import '../providers/profil.dart';
 import '../models/todo.dart';
 import '../widgets/todo_item.dart';
 import '../widgets/add_todo_dialog.dart';
@@ -20,7 +20,6 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
-  int _currentIndex = 0;
 
   @override
   void initState() {
@@ -73,8 +72,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('Synchronisation terminée'),
+          backgroundColor: Colors.green.shade700,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           margin: const EdgeInsets.all(16),
         ),
       );
@@ -92,155 +92,92 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey[50],
-      body: Column(
-        children: [
-          // Header avec dégradé
-          Container(
-            height: 280,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Colors.blue.shade800, Colors.blue.shade600],
+      body: NestedScrollView(
+        headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {
+          return [
+            // En-tête avec effet de collapse
+            SliverAppBar(
+              expandedHeight: 280,
+              collapsedHeight: 80,
+              floating: false,
+              pinned: true,
+              flexibleSpace: FlexibleSpaceBar(
+                background: _buildHeaderContent(),
+                title: Consumer<AuthProvider>(
+                  builder: (context, authProvider, child) {
+                    return Text(
+                      authProvider.user?.email.split('@')[0] ?? 'Utilisateur',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    );
+                  },
+                ),
+                centerTitle: true,
+                titlePadding: const EdgeInsets.only(bottom: 16),
               ),
-              borderRadius: const BorderRadius.only(
-                bottomLeft: Radius.circular(30),
-                bottomRight: Radius.circular(30),
+              backgroundColor: Colors.blue.shade800,
+              shape: const ContinuousRectangleBorder(
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(40),
+                  bottomRight: Radius.circular(40),
+                ),
               ),
+              actions: [
+                // Bouton de synchronisation
+                Consumer<AuthProvider>(
+                  builder: (context, authProvider, child) {
+                    return IconButton(
+                      icon: authProvider.isSyncing
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              ),
+                            )
+                          : const Icon(Icons.sync_rounded, size: 24),
+                      onPressed: authProvider.isSyncing ? null : _manualSync,
+                      tooltip: 'Synchroniser',
+                    );
+                  },
+                ),
+                // Bouton de déconnexion
+                IconButton(
+                  icon: const Icon(Icons.logout_rounded, size: 24),
+                  onPressed: _logout,
+                  tooltip: 'Se déconnecter',
+                ),
+                const SizedBox(width: 8),
+              ],
             ),
-            child: SafeArea(
-              child: Column(
+          ];
+        },
+        body: Column(
+          children: [
+            // Barre de recherche
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              color: Colors.white,
+              child: _buildSearchBar(),
+            ),
+            
+            // Contenu des onglets
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
                 children: [
-                  // Barre d'actions
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Icon(
-                          Icons.menu_rounded,
-                          color: Colors.white,
-                          size: 28,
-                        ),
-                        Row(
-                          children: [
-                            // Bouton de synchronisation
-                            Consumer<AuthProvider>(
-                              builder: (context, authProvider, child) {
-                                return Container(
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.2),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: IconButton(
-                                    icon: authProvider.isSyncing
-                                        ? const SizedBox(
-                                            width: 20,
-                                            height: 20,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                            ),
-                                          )
-                                        : const Icon(
-                                            Icons.sync_rounded,
-                                            color: Colors.white,
-                                            size: 22,
-                                          ),
-                                    onPressed: authProvider.isSyncing ? null : _manualSync,
-                                    tooltip: 'Synchroniser',
-                                  ),
-                                );
-                              },
-                            ),
-                            const SizedBox(width: 10),
-                            // Bouton de déconnexion
-                            Container(
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.2),
-                                shape: BoxShape.circle,
-                              ),
-                              child: IconButton(
-                                icon: const Icon(
-                                  Icons.logout_rounded,
-                                  color: Colors.white,
-                                  size: 22,
-                                ),
-                                onPressed: _logout,
-                                tooltip: 'Se déconnecter',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  
-                  // Informations utilisateur
-                  _buildUserInfo(),
-                  
-                  const SizedBox(height: 20),
-                  
-                  // Barre de recherche
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: _buildSearchBar(),
-                  ),
+                  _buildTodoList('all'),
+                  _buildTodoList('pending'),
+                  _buildTodoList('completed'),
                 ],
               ),
             ),
-          ),
-          
-          // Conteneur des onglets
-          Expanded(
-            child: Column(
-              children: [
-                // Onglets de navigation
-                Container(
-                  color: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                  child: TabBar(
-                    controller: _tabController,
-                    indicator: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      color: Colors.blue.shade100,
-                    ),
-                    indicatorSize: TabBarIndicatorSize.tab,
-                    labelColor: Colors.blue.shade800,
-                    unselectedLabelColor: Colors.grey,
-                    labelStyle: const TextStyle(fontWeight: FontWeight.w600),
-                    tabs: const [
-                      Tab(
-                        icon: Icon(Icons.all_inbox_rounded, size: 22),
-                        text: 'Toutes',
-                      ),
-                      Tab(
-                        icon: Icon(Icons.pending_actions_rounded, size: 22),
-                        text: 'En cours',
-                      ),
-                      Tab(
-                        icon: Icon(Icons.task_alt_rounded, size: 22),
-                        text: 'Terminées',
-                      ),
-                    ],
-                  ),
-                ),
-                
-                // Contenu des onglets
-                Expanded(
-                  child: TabBarView(
-                    controller: _tabController,
-                    children: [
-                      _buildTodoList('all'),
-                      _buildTodoList('pending'),
-                      _buildTodoList('completed'),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
       
       // Bouton flottant avec nouvelle icône
@@ -248,54 +185,82 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         onPressed: _showAddTodoDialog,
         backgroundColor: Colors.blue.shade700,
         foregroundColor: Colors.white,
-        elevation: 5,
+        elevation: 6,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: const Icon(Icons.add_task_rounded, size: 28),
       ),
       
-      // Barre de navigation inférieure
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
-        },
-        backgroundColor: Colors.white,
-        selectedItemColor: Colors.blue.shade700,
-        unselectedItemColor: Colors.grey.shade600,
-        showSelectedLabels: true,
-        showUnselectedLabels: true,
-        type: BottomNavigationBarType.fixed,
-        elevation: 8,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_rounded),
-            label: 'Accueil',
+      // Barre d'onglets en bas (remplace la barre de navigation)
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 10,
+              spreadRadius: 2,
+            ),
+          ],
+        ),
+        child: SafeArea(
+          child: TabBar(
+            controller: _tabController,
+            indicator: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              color: Colors.blue.shade700,
+            ),
+            indicatorSize: TabBarIndicatorSize.tab,
+            labelColor: Colors.white,
+            unselectedLabelColor: Colors.grey.shade600,
+            labelStyle: const TextStyle(fontWeight: FontWeight.w600),
+            tabs: const [
+              Tab(
+                icon: Icon(Icons.all_inbox_rounded, size: 22),
+                text: 'Toutes',
+              ),
+              Tab(
+                icon: Icon(Icons.pending_actions_rounded, size: 22),
+                text: 'En cours',
+              ),
+              Tab(
+                icon: Icon(Icons.task_alt_rounded, size: 22),
+                text: 'Terminées',
+              ),
+            ],
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.calendar_month_rounded),
-            label: 'Calendrier',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.analytics_rounded),
-            label: 'Statistiques',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.settings_rounded),
-            label: 'Paramètres',
-          ),
-        ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeaderContent() {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Colors.blue.shade800, Colors.blue.shade600],
+        ),
+      ),
+      child: SafeArea(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            // Informations utilisateur
+            _buildUserInfo(),
+            const SizedBox(height: 20),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildUserInfo() {
-    return Consumer3<AuthProvider, MeteoProvider, ProfileProvider>(
-      builder: (context, authProvider, weatherProvider, profileProvider, child) {
+    return Consumer2<MeteoProvider, ProfileProvider>(
+      builder: (context, weatherProvider, profileProvider, child) {
         return Container(
           margin: const EdgeInsets.symmetric(horizontal: 20),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: Colors.white.withOpacity(0.15),
             borderRadius: BorderRadius.circular(20),
@@ -312,8 +277,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     border: Border.all(color: Colors.white, width: 3),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.3),
-                        blurRadius: 6,
+                        color: Colors.black.withOpacity(0.2),
+                        blurRadius: 8,
                         offset: const Offset(0, 3),
                       ),
                     ],
@@ -334,7 +299,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         bottom: 0,
                         right: 0,
                         child: Container(
-                          padding: const EdgeInsets.all(4),
+                          padding: const EdgeInsets.all(5),
                           decoration: const BoxDecoration(
                             color: Colors.blue,
                             shape: BoxShape.circle,
@@ -353,82 +318,27 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               
               const SizedBox(width: 16),
               
-              // Informations utilisateur et météo
+              // Informations météo
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Bonjour,',
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(0.9),
-                        fontSize: 14,
-                      ),
-                    ),
-                    
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            authProvider.user?.email.split('@')[0] ?? 'Utilisateur',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        
-                        // Indicateur de connexion
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: authProvider.isOfflineMode 
-                                ? Colors.orange
-                                : Colors.green,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                authProvider.isOfflineMode ? Icons.wifi_off_rounded : Icons.wifi_rounded,
-                                color: Colors.white,
-                                size: 12,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                authProvider.isOfflineMode ? 'Hors ligne' : 'En ligne',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    
-                    const SizedBox(height: 8),
-                    
                     // Météo
                     Row(
                       children: [
                         Icon(
                           Icons.location_on_rounded,
-                          color: Colors.white.withOpacity(0.8),
-                          size: 16,
+                          color: Colors.white.withOpacity(0.9),
+                          size: 18,
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 6),
                         Expanded(
                           child: weatherProvider.donneesMeteo != null
                               ? Text(
                                   '${weatherProvider.donneesMeteo!.nomVille}, ${weatherProvider.donneesMeteo!.temperature.toStringAsFixed(1)}°C',
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 14,
+                                    fontSize: 16,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 )
@@ -436,8 +346,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                   ? Row(
                                       children: [
                                         SizedBox(
-                                          width: 12,
-                                          height: 12,
+                                          width: 14,
+                                          height: 14,
                                           child: CircularProgressIndicator(
                                             strokeWidth: 2,
                                             valueColor: AlwaysStoppedAnimation<Color>(Colors.white.withOpacity(0.8)),
@@ -447,7 +357,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                         Text(
                                           'Chargement...',
                                           style: TextStyle(
-                                            color: Colors.white.withOpacity(0.8),
+                                            color: Colors.white.withOpacity(0.9),
                                             fontSize: 14,
                                           ),
                                         ),
@@ -456,7 +366,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                   : Text(
                                       'Météo indisponible',
                                       style: TextStyle(
-                                        color: Colors.white.withOpacity(0.7),
+                                        color: Colors.white.withOpacity(0.8),
                                         fontSize: 14,
                                       ),
                                     ),
@@ -488,6 +398,42 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         ),
                       ],
                     ),
+                    
+                    const SizedBox(height: 12),
+                    
+                    // Indicateur de connexion
+                    Consumer<AuthProvider>(
+                      builder: (context, authProvider, child) {
+                        return Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: authProvider.isOfflineMode 
+                                ? Colors.orange.shade700
+                                : Colors.green.shade700,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                authProvider.isOfflineMode ? Icons.wifi_off_rounded : Icons.wifi_rounded,
+                                color: Colors.white,
+                                size: 14,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                authProvider.isOfflineMode ? 'Hors ligne' : 'En ligne',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                   ],
                 ),
               ),
@@ -503,11 +449,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       builder: (context, todoProvider, child) {
         return Container(
           decoration: BoxDecoration(
+            color: Colors.grey.shade100,
+            borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.1),
-                blurRadius: 8,
-                offset: const Offset(0, 4),
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
               ),
             ],
           ),
@@ -516,24 +464,20 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             style: const TextStyle(fontSize: 16),
             decoration: InputDecoration(
               hintText: 'Rechercher des tâches...',
-              hintStyle: TextStyle(color: Colors.grey[500]),
-              prefixIcon: Icon(Icons.search_rounded, color: Colors.grey[600]),
+              hintStyle: TextStyle(color: Colors.grey.shade600),
+              prefixIcon: Icon(Icons.search_rounded, color: Colors.grey.shade600),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
-                      icon: Icon(Icons.clear_rounded, color: Colors.grey[600]),
+                      icon: Icon(Icons.clear_rounded, color: Colors.grey.shade600),
                       onPressed: () {
                         _searchController.clear();
                         todoProvider.searchTodos('');
                       },
                     )
                   : null,
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(30),
-                borderSide: BorderSide.none,
-              ),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              filled: false,
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             ),
             onChanged: (value) {
               todoProvider.searchTodos(value);
@@ -592,7 +536,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           ? Icons.pending_actions_rounded
                           : Icons.task_alt_rounded,
                   size: 80,
-                  color: Colors.grey[400],
+                  color: Colors.grey.shade400,
                 ),
                 const SizedBox(height: 24),
                 Text(
@@ -601,10 +545,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       : filter == 'pending'
                           ? 'Aucune tâche en cours'
                           : 'Aucune tâche',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w500,
-                    color: Colors.grey,
+                    color: Colors.grey.shade700,
                   ),
                 ),
                 if (filter != 'completed') ...[
@@ -615,7 +559,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       'Appuyez sur + pour ajouter votre première tâche',
                       style: TextStyle(
                         fontSize: 16,
-                        color: Colors.grey[600],
+                        color: Colors.grey.shade600,
                       ),
                       textAlign: TextAlign.center,
                     ),

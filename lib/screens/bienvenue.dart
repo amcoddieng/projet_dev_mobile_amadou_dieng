@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:provider/provider.dart';
-import '../providers/auth_provider.dart';
+import '../providers/aut.dart';
 import 'login.dart';
 import 'accueil.dart';
 

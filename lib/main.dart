@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'providers/auth_provider.dart';
+import 'providers/aut.dart';
 import 'providers/todo_provider.dart';
 import 'providers/weather_provider.dart';
-import 'providers/profile_provider.dart';
+import 'providers/profil.dart';
 import 'screens/bienvenue.dart';
 import 'services/db_service.dart';
 
