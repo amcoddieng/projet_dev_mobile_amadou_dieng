@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
-import 'login_screen.dart';
-import 'home_screen.dart';
+import 'login.dart';
+import 'accueil.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});

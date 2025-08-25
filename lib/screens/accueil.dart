@@ -8,7 +8,7 @@ import '../providers/profile_provider.dart';
 import '../models/todo.dart';
 import '../widgets/todo_item.dart';
 import '../widgets/add_todo_dialog.dart';
-import 'login_screen.dart';
+import 'login.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
